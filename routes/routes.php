@@ -3,6 +3,13 @@
 
 require_once __DIR__ . "/../controllers/ProyectosController.php";
 require_once __DIR__ . "/../utils/response.php";
+require_once __DIR__ . "/../utils/rate_limit.php";
+require_once __DIR__ . "/../utils/cors.php";
+
+aplicarCors([
+    "http://localhost:4200",
+    // "https://tu-dominio-en-produccion.com",
+]);
 
 // Obtener el método HTTP.
 $metodo = $_SERVER["REQUEST_METHOD"];
@@ -33,11 +40,15 @@ if ($indice === null) {
 
 // Obtener los segmentos del recurso.
 $ruta = array_slice($partes, $indice);
+// 1. Límite general para todo este archivo (antes de crear el controlador)
+rateLimit("proyectos_router", 60, 60);
 
 $controller = new ProyectosController();
 
 // GET /catalogo
 if ($ruta === ["catalogo"] && $metodo === "GET") {
+    //para frenar scraping sin frenar tanto al resto
+    rateLimit("catalogo_publico", 30, 60);
     $controller->listarCatalogo();
     exit;
 }
@@ -76,6 +87,7 @@ if (
     $ruta[1] === "memoria" &&
     $metodo === "POST"
 ) {
+    rateLimit("upload_memoria", 15, 60);
     $controller->subirMemoria();
     exit;
 }
@@ -86,6 +98,7 @@ if (
     $ruta[1] === "portada" &&
     $metodo === "POST"
 ) {
+    rateLimit("upload_portada", 15, 60);
     $controller->subirPortada();
     exit;
 }
@@ -153,6 +166,7 @@ if (
         $ruta[2] === "fotosExtra" &&
         $metodo === "POST"
     ) {
+        rateLimit("upload_fotos_extra", 15, 60);
         $controller->subirFotosExtra($id);
         exit;
     }
